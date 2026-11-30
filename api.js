@@ -12,6 +12,7 @@
  */
 const GAS_URL =
   "https://script.google.com/macros/s/AKfycbzWamDO2w1tYpMPUxUrq239XkLGQFVvyD3pkEtOrGXpnHVZEWV8UeqVYwPjiFgrFSYZ/exec";
+window.GAS_URL = GAS_URL;
 
 /**
  * GAS GET 요청

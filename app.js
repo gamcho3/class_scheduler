@@ -83,10 +83,7 @@ if ("serviceWorker" in navigator) {
 }
 
 function sendTokenToGAS(token) {
-  const gasWebAppUrl =
-    "https://script.google.com/macros/s/AKfycbwtrEzlYbODIt5gStJViG-sHUS942QsM2yuMvBikk7RJ66IsOqQO-73D60Tckm7r6-P/exec";
-
-  fetch(gasWebAppUrl, {
+  fetch(window.GAS_URL, {
     method: "POST",
     mode: "no-cors",
     headers: { "Content-Type": "application/json" },
