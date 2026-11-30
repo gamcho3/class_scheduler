@@ -1,3 +1,4 @@
+<script>
 document.getElementById('vacationForm').addEventListener('submit', async e => {
   e.preventDefault();
 
@@ -15,7 +16,12 @@ document.getElementById('vacationForm').addEventListener('submit', async e => {
   btn.textContent = '신청 중...';
 
   try {
-    const result = await gasPost({ action: 'vacation', name, date });
+    const result = await new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(reject)
+        .submitVacation(name, date);
+    });
 
     if (result.success === false) {
       throw new Error(result.message || '신청에 실패했습니다.');
@@ -42,3 +48,4 @@ document.getElementById('vacResetBtn').addEventListener('click', () => {
   document.getElementById('vacationForm').hidden    = false;
   document.getElementById('vacationSuccess').hidden = true;
 });
+</script>

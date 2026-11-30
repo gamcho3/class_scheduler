@@ -1,3 +1,4 @@
+<script>
 (function () {
   const sideMenu    = document.getElementById('sideMenu');
   const sideOverlay = document.getElementById('sideOverlay');
@@ -18,9 +19,12 @@
   document.getElementById('sideCloseBtn').addEventListener('click', closeMenu);
   sideOverlay.addEventListener('click', closeMenu);
 
-  document.querySelectorAll('.side-menu-item[data-href]').forEach(item => {
+  document.querySelectorAll('.side-menu-item[data-page]').forEach(item => {
     item.addEventListener('click', () => {
-      window.location.href = item.dataset.href;
+      const url = new URL(GAS_APP_URL);
+      url.searchParams.set('page', item.dataset.page);
+      window.open(url.toString(), '_top');
     });
   });
 })();
+</script>

@@ -1,3 +1,4 @@
+<script>
 // ── 초기 로딩 상태 ──────────────────────────────────
 const noticeListEl = document.getElementById('noticeList');
 noticeListEl.innerHTML = '<p class="list-loading">불러오는 중...</p>';
@@ -38,9 +39,11 @@ document.getElementById('noticeBackBtn').addEventListener('click', () => {
 });
 
 // ── GAS에서 공지사항 로드 ────────────────────────────
-gasGet('notices')
-  .then(json => renderList(Array.isArray(json) ? json : []))
-  .catch(err => {
+google.script.run
+  .withSuccessHandler(notices => renderList(Array.isArray(notices) ? notices : []))
+  .withFailureHandler(err => {
     noticeListEl.innerHTML =
       `<p class="list-error">공지사항을 불러오지 못했습니다.<br>${err.message}</p>`;
-  });
+  })
+  .getNoticesData();
+</script>

@@ -1,31 +1,26 @@
 // ── 스프레드시트 시트명 ──────────────────────────────────
-const SHEET_CALENDAR = "일정"; // 컬럼: 날짜 | 제목 | 설명 | 상태 | 색상
-const SHEET_NOTICE = "공지사항"; // 컬럼: 제목 | 날짜 | 내용
+const SHEET_CALENDAR = "schedule"; // 컬럼: 날짜 | 제목 | 설명 | 상태 | 색상
+const SHEET_NOTICE = "notice"; // 컬럼: 제목 | 날짜 | 내용
 const SHEET_VACATION = "휴가신청"; // 컬럼: 이름 | 날짜 | 신청일시
 
-// ── CORS 헤더 ────────────────────────────────────────────
-function corsHeaders() {
-  return ContentService.createTextOutput().setMimeType(
-    ContentService.MimeType.JSON,
-  );
-}
-
-function jsonResponse(data) {
-  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(
-    ContentService.MimeType.JSON,
-  );
-}
-
-
-
-// ── GET ──────────────────────────────────────────────────
+// ── 화면 라우팅 ──────────────────────────────────────────
 function doGet(e) {
-  const action = e && e.parameter ? e.parameter.action : "";
+  const page = e && e.parameter ? e.parameter.page : "";
+  const pages = {
+    calendar: { file: "index", title: "수업 스케줄러" },
+    notice: { file: "notice", title: "공지사항" },
+    vacation: { file: "vacation", title: "휴가신청" },
+  };
+  const selectedPage = Object.prototype.hasOwnProperty.call(pages, page)
+    ? pages[page]
+    : pages.calendar;
+  const template = HtmlService.createTemplateFromFile(selectedPage.file);
+  template.webAppUrl = ScriptApp.getService().getUrl();
+  return template.evaluate().setTitle(selectedPage.title);
+}
 
-  if (action === "calendar") return getCalendar();
-  if (action === "notices") return getNotices();
-
-  return HtmlService.createHtmlOutputFromFile("index").setTitle("수업 스케줄러");
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
 // 캘린더 (공휴일 + 이벤트 통합)
@@ -50,17 +45,17 @@ function buildCalendarItems(rows) {
   return result;
 }
 
-function getCalendar() {
+function getCalendarData() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_CALENDAR);
   const rows = sheet.getDataRange().getValues();
 
-  return jsonResponse(buildCalendarItems(rows));
+  return buildCalendarItems(rows);
 }
 
 // 공지사항
 // 반환: [{id, title, date, content}, ...]  최신순
-function getNotices() {
+function getNoticesData() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NOTICE);
   const rows = sheet.getDataRange().getValues();
@@ -78,92 +73,29 @@ function getNotices() {
     });
   }
   result.reverse(); // 최신 공지가 위로
-  return jsonResponse(result);
-}
-
-// ── POST ─────────────────────────────────────────────────
-function doPost(e) {
-  var data;
-  try {
-    data = JSON.parse(e.postData.contents);
-  } catch (error) {
-    return jsonResponse({ status: "error", message: "잘못된 요청입니다." });
-  }
-
-  // 휴가신청: {action:'vacation', name, date}
-  if (data.action === "vacation") {
-    return submitVacation(data);
-  }
-
-  // FCM 토큰 저장: {token, userAgent}
-  if (data.token) {
-    return saveToken(data);
-  }
-
-  return jsonResponse({ status: "error", message: "알 수 없는 요청입니다." });
-}
-
-// ── FCM 토큰 저장 ────────────────────────────────────────
-function saveToken(data) {
-  var token = data.token;
-  var userAgent = data.userAgent || "Unknown Device";
-
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["등록 시간", "FCM 토큰", "기기 정보"]);
-  }
-
-  var lastRow = sheet.getLastRow();
-  var isDuplicate = false;
-  if (lastRow > 1) {
-    var existingTokens = sheet.getRange(2, 2, lastRow - 1, 1).getValues();
-    isDuplicate = existingTokens.some(function (row) {
-      return row[0] === token;
-    });
-  }
-
-  if (!isDuplicate) {
-    sheet.appendRow([new Date(), token, userAgent]);
-    return jsonResponse({
-      status: "success",
-      message: "새로운 토큰이 성공적으로 저장되었습니다.",
-    });
-  } else {
-    return jsonResponse({
-      status: "success",
-      message: "이미 등록된 기기 토큰입니다.",
-    });
-  }
+  return result;
 }
 
 // ── 휴가신청 저장 ────────────────────────────────────────
-function submitVacation(data) {
-  var name = String(data.name || "").trim();
-  var date = String(data.date || "").trim();
+function submitVacation(name, date) {
+  name = String(name || "").trim();
+  date = String(date || "").trim();
 
   if (!name || !date) {
-    return jsonResponse({
+    return {
       success: false,
       message: "이름과 날짜를 입력해 주세요.",
-    });
+    };
   }
 
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_VACATION);
   sheet.appendRow([name, date, new Date()]);
 
-  return jsonResponse({
+  return {
     success: true,
     message: name + "님의 휴가신청이 완료되었습니다.",
-  });
-}
-
-// ── 공통 JSON 응답 헬퍼 ──────────────────────────────────
-function jsonResponse(data) {
-  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(
-    ContentService.MimeType.JSON,
-  );
+  };
 }
 
 // ── 날짜 포맷 헬퍼 ───────────────────────────────────────
@@ -178,28 +110,3 @@ function formatDate(value) {
   const dd = String(d.getDate()).padStart(2, "0");
   return `${yy}-${mm}-${dd}`;
 }
-
-// function setupDailyTrigger() {
-//   // 기존에 설정된 동일한 트리거가 있다면 중복 방지를 위해 삭제합니다.
-//   var triggers = ScriptApp.getProjectTriggers();
-//   for (var i = 0; i < triggers.length; i++) {
-//       ScriptApp.deleteTrigger(triggers[i]);
-//   }
-
-//   // 매일 아침 9시 10분 설정
-//   ScriptApp.newTrigger('checkInPush')
-//     .timeBased()
-//     .everyDays(1)
-//     .atHour(9)
-//     .nearMinute(10)
-//     .create();
-
-//   ScriptApp.newTrigger('checkOutPush')
-//     .timeBased()
-//     .everyDays(1)
-//     .atHour(16)
-//     .nearMinute(40)
-//     .create();
-
-//   Logger.log("주말 제외 매일 9시 10분 트리거가 성공적으로 설정되었습니다.");
-// }

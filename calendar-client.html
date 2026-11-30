@@ -1,11 +1,12 @@
+<script>
 const today = new Date();
 let calendarData = {};  // 날짜별 항목 배열 { [dateKey]: [{제목, 설명, 상태, 색상}] }
 
 const monthNames = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
 const MAX_PILLS  = 2;
 
-const RANGE_START = new Date(2026, 2, 30);   // 2026-03-30
-const RANGE_END   = new Date(2026, 9, 22);   // 2026-10-22
+const RANGE_START = new Date(2026, 10, 2);   // 2026-11-02
+const RANGE_END   = new Date(2027, 4, 21);   // 2027-05-21
 
 // 현재 달이 범위 밖이면 가장 가까운 범위 월로 고정
 function clampToRange(date) {
@@ -37,7 +38,12 @@ function normalizeColor(color) {
 // ── 데이터 로드 ──────────────────────────────────────
 // GAS 응답 형식: [{날짜, 제목, 설명, 상태, 색상}, ...]
 async function loadCalendarData() {
-  const json = await gasGet('calendar');
+  const json = await new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(resolve)
+      .withFailureHandler(reject)
+      .getCalendarData();
+  });
   calendarData = {};
   for (const item of (Array.isArray(json) ? json : [])) {
     const [yy, mm, dd] = item['날짜'].split('-');
@@ -199,3 +205,4 @@ loadCalendarData()
   .catch(err => {
     grid.innerHTML = `<p class="grid-error">데이터를 불러오지 못했습니다.<br>${err.message}</p>`;
   });
+</script>
