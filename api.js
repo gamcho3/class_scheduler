@@ -10,7 +10,8 @@
  *   action=notices  → [{id, title, date, content}, ...]
  *   POST {action:'vacation', name, date} → {success: true, message: '...'}
  */
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbwtrEzlYbODIt5gStJViG-sHUS942QsM2yuMvBikk7RJ66IsOqQO-73D60Tckm7r6-P/exec';
+const GAS_URL =
+  "https://script.google.com/macros/s/AKfycbzWamDO2w1tYpMPUxUrq239XkLGQFVvyD3pkEtOrGXpnHVZEWV8UeqVYwPjiFgrFSYZ/exec";
 
 /**
  * GAS GET 요청
@@ -29,8 +30,8 @@ async function gasGet(action) {
  */
 async function gasPost(payload) {
   const res = await fetch(GAS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error(`서버 오류 (${res.status})`);
